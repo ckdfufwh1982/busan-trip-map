@@ -647,6 +647,7 @@ document.querySelector('#top nav').addEventListener('click',e=>{const id=e.targe
  else if(id==='stayBtn'){tab=tab==='stay'&&view==='map'?'plan':'stay';view='map'}
  else{const v=id==='sunBtn'?'sun':id==='candBtn'?'cand':id==='guBtn'?'gu':id==='findBtn'?'find':id==='barBtn'?'bar':'cmp';view=view===v?'map':v}
  drawCmp();if(view==='map'){map.invalidateSize();render(true)}
+ if((view==='find'||view==='bar')&&document.querySelector('#miniSlot #minimap'))miniFull(true); // 기본은 크게 보기, 닫으면 목록
  go(tab==='stay'&&view==='map'?'aside':'#mapbox')});
 document.getElementById('detail').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s)pick(s.dataset.p)});
 document.getElementById('cmp').addEventListener('click',e=>{const s=e.target.closest('[data-p]');if(s){pick(s.dataset.p);return}const r=e.target.closest('tr[data-row]');if(r&&!e.target.closest('a,select'))pick(r.dataset.row)});
