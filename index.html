@@ -336,6 +336,7 @@ function drawMini(list){
  const town=view==='cand'||view==='gu'||view==='insta'||view==='blue'?list:list.filter(p=>Math.hypot(p.lat-la,p.lng-ln)<.05);
  const s=P[sel];
  if(s&&s.type==='stay')mini.setView([s.lat,s.lng],Math.max(window.kakao?.maps?15:13.5,first?0:mini.getZoom()));
+ else if(view==='blue')mini.setView([la,ln],15); // 블루리본: 구 전체가 아니라 중심(중앙값) 거리 단계로 시작, 줌 아웃하면 나머지가 보임
  else mini.fitBounds(L.latLngBounds(town.map(p=>[p.lat,p.lng])).pad(.15),{maxZoom:14});
  document.getElementById('miniOut').textContent=list.length>town.length?'시내 밖 '+(list.length-town.length)+'곳은 − 버튼으로 지도를 줄이면 보입니다. ':'';
  miniPins();
