@@ -495,7 +495,7 @@ const barGroup=c=>/일본|오뎅|이자카야|사케/.test(c)?'일본식·오뎅
 function drawBar(el){
  const y=el.scrollTop,all=(D.bars?.rows||[]).map(r=>P[r.id]),grp=['일본식·오뎅','바·와인·칵테일','호프·요리주점·포차','기타 술집'];
  const key={total:x=>x.total,google:x=>x.adj??-1,ribbon:x=>(x.blue?x.blue.ribbons:0)*10+(x.adj??0),count:x=>x.google?.count||0}[bdSort];
- const L=all.filter(x=>bdCat==='all'||barGroup(x.cat)===bdCat).sort((a,b)=>key(b)-key(a));
+ const L=all.filter(x=>bdCat==='all'||barGroup(x.cat)===bdCat).sort((a,b)=>grp.indexOf(barGroup(a.cat))-grp.indexOf(barGroup(b.cat))||key(b)-key(a));
  const sel2=(id,opts,v)=>`<label>${opts[0]} <select id="${id}" style="min-height:44px;font:inherit">${opts[1].map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
  el.innerHTML=`<span class="chip" style="background:linear-gradient(90deg,#6a1b9a,#c62828)">술집찾기</span><div class="dh"><h2>술집찾기 · 구글 + 다음(카카오) + 블루리본</h2>${bag(D.bars?.updated)}</div>
  <p class="sub">해운대구 술집 ${all.length}곳입니다. 평점이 확인되는 곳(구글)과 블루리본 선정 곳만 넣었고 영업 종료로 표시된 곳은 뺐습니다. 다음지도는 카카오맵과 같은 서비스라 후보와 위치의 출처이며 평점은 화면에서만 보여 자동 수집하지 못했습니다. 네이버는 접근이 막혀 미확인이고, 인스타는 요청 제한으로 아직 조사하지 못했습니다.</p>
@@ -505,7 +505,7 @@ function drawBar(el){
  ${!L.length?'<p>조건에 맞는 곳이 없습니다.</p>':`<h3>지도</h3><div id="miniSlot"></div><p class="sub">숫자는 아래 표의 번호이고, 파란 핀은 블루리본입니다. <span id="miniOut"></span></p>
  <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="findQ" type="search" placeholder="상호 · 종류 · 주소 검색" aria-label="술집 검색" style="flex:1 1 200px;min-height:44px;font:inherit;padding:0 12px;border:1px solid #aaa;border-radius:8px"><label style="min-height:44px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="findMap" checked> 지도에 보이는 곳만</label></p>
  <p class="sub" id="findN" role="status"></p>
- <div class="scroll"><table class="stack"><thead><tr><th>번호 · 상호</th><th>종류</th><th>구글</th><th>다음(카카오)</th><th>네이버</th><th>블루리본</th><th>인스타</th><th>종합</th><th>금요일 영업</th></tr></thead><tbody>${L.map((p,i)=>{const g=p.google;return `<tr><td><button class="stop" data-p="${esc(p.id)}">${i+1}. ${esc(p.name)}</button><small>${esc(p.addr||'')}</small></td><td>${esc(p.cat)}</td><td>${g?g.score+' ('+g.count.toLocaleString()+')':'미확인'}${g&&g.status==='CLOSED_TEMPORARILY'?' ⚠휴업':''}</td><td><a href="${esc(p.kakao)}" target="_blank" rel="noopener">평점 보기</a></td><td>미확인</td><td>${p.blue?'🎗'.repeat(Math.min(p.blue.ribbons,3))+' '+p.blue.ribbons+'개':'-'}</td><td>미조사</td><td><b>${p.total}</b></td><td>${esc(g?.fri||'미확인')}</td></tr>`}).join('')}</tbody></table></div>`}`;
+ <div class="scroll"><table class="stack"><thead><tr><th>번호 · 상호</th><th>종류</th><th>구글</th><th>다음(카카오)</th><th>네이버</th><th>블루리본</th><th>인스타</th><th>종합</th><th>금요일 영업</th></tr></thead><tbody>${L.map((p,i)=>{const g=p.google,gn=barGroup(p.cat),h=bdCat==='all'&&(i===0||barGroup(L[i-1].cat)!==gn)?`<tr class="grp"><th colspan="9" style="text-align:left;background:rgba(127,127,127,.15)">${esc(gn)} · ${L.filter(z=>barGroup(z.cat)===gn).length}곳</th></tr>`:'';return h+`<tr data-i="${i}"><td><button class="stop" data-p="${esc(p.id)}">${i+1}. ${esc(p.name)}</button><small>${esc(p.addr||'')}</small></td><td>${esc(p.cat)}</td><td>${g?g.score+' ('+g.count.toLocaleString()+')':'미확인'}${g&&g.status==='CLOSED_TEMPORARILY'?' ⚠휴업':''}</td><td><a href="${esc(p.kakao)}" target="_blank" rel="noopener">평점 보기</a></td><td>미확인</td><td>${p.blue?'🎗'.repeat(Math.min(p.blue.ribbons,3))+' '+p.blue.ribbons+'개':'-'}</td><td>미조사</td><td><b>${p.total}</b></td><td>${esc(g?.fri||'미확인')}</td></tr>`}).join('')}</tbody></table></div>`}`;
  if(L.length)drawMini(L);el.scrollTop=y;
 }
 function barDetail(el,p){
@@ -526,7 +526,8 @@ function findFilter(){
  if((view!=='find'&&view!=='bar')||!document.getElementById('findQ'))return;
  const q=document.getElementById('findQ').value.trim().toLowerCase(),on=document.getElementById('findMap').checked;
  const b=on&&!q&&mini&&mini.getBounds?mini.getBounds():null;let n=0;
- document.querySelectorAll('#cmp .scroll tbody tr').forEach((tr,i)=>{const p=miniList[i];if(!p)return;const ok=q?tr.textContent.toLowerCase().includes(q):!b||b.contains([p.lat,p.lng]);tr.style.display=ok?'':'none';if(ok)n++});
+ document.querySelectorAll('#cmp .scroll tbody tr').forEach((tr,i)=>{if(tr.classList.contains('grp'))return;i=tr.dataset.i!==undefined?+tr.dataset.i:i;const p=miniList[i];if(!p)return;const ok=q?tr.textContent.toLowerCase().includes(q):!b||b.contains([p.lat,p.lng]);tr.style.display=ok?'':'none';if(ok)n++});
+ document.querySelectorAll('#cmp tr.grp').forEach(h=>{let t=h.nextElementSibling,any=false;while(t&&!t.classList.contains('grp')){if(t.style.display!=='none')any=true;t=t.nextElementSibling}h.style.display=any?'':'none'});
  document.getElementById('findN').textContent=(q?'검색 결과 ':b?'지도 안 ':'전체 ')+n+'곳 / '+miniList.length+'곳';
 }
 document.getElementById('cmp').addEventListener('input',e=>{if(e.target.id==='findQ')findFilter()});
@@ -601,6 +602,7 @@ function detail(){
  <div class="ml"><a class="k" href="${esc(kakaoPlace(p))}" target="_blank" rel="noopener">카카오맵에서 보기</a><a class="g" href="${esc(googlePlace(p))}" target="_blank" rel="noopener">구글 지도에서 보기</a><a class="n" href="${esc(naverPlace(p))}" target="_blank" rel="noopener">네이버 지도에서 검색</a></div>
  <p class="verdict">${esc(p.summary)}</p>
  ${p.blue?`<p class="sub">${ribbon(p)} 블루리본 공식 · ${esc(p.blue.text)} · <a href="${esc(safeUrl(p.blue.url))}" target="_blank" rel="noopener">블루리본 페이지</a></p>`:''}
+ ${p.blue?.intro?`<div class="sec"><h3>블루리본 소개 (요약)</h3><p>${esc(p.blue.intro)}</p><p class="sub">블루리본 서베이 소개글을 자체 문장으로 요약한 것입니다. 원문은 위 블루리본 페이지에서 확인하세요.</p></div>`:''}
  ${p.type==='food'?instaPhoto(p):''}
  ${p.type==='stay'?`<div class="sec" style="margin-top:0"><h3>예약 사이트</h3>${(p.booking||[]).length?p.booking.map(b=>`<a class="bk" href="${esc(safeUrl(b.url))}"><span><b>${esc(b.site)}</b><small>${esc(b.price||'가격 미확인')} · 조회 ${esc(b.checked||'')}</small></span>${avBadge(b.avail||'미확인')}</a>`).join(''):'<p>예약 링크 미확인</p>'}<p class="sub">성인 5명 기준으로 조회한 값입니다. 가격과 빈 방은 조회 시각 기준이라 바뀔 수 있으니 사이트에서 다시 확인하세요. 예약·결제는 직접 하셔야 합니다.</p></div>`:''}
  ${rows?`<div class="sec" style="margin-top:0"><h3>평점 (리뷰 수)</h3>${rows}</div>`:''}
