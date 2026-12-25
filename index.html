@@ -101,7 +101,7 @@ ul.n{padding-left:18px;margin:6px 0;font-size:14px}
 body{display:flex;flex-direction:column}
 #app{flex:1;min-height:0;height:auto}
 #top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:2px solid var(--line)}
-#top h1{font-size:24px;margin:0}#top nav{display:flex;flex-wrap:wrap;gap:8px}
+#top h1{font-size:24px;margin:0}#top nav{display:flex;flex-wrap:nowrap;gap:8px;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}#top nav>*{flex:none;white-space:nowrap}
 #top{flex-direction:row-reverse}#top>div{text-align:right}
 #top nav button{width:auto;min-height:44px;margin:0;padding:6px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
 #top nav button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
@@ -308,14 +308,16 @@ const photoLinks=p=>(p.cmp?.photos||[]).map(x=>`<a href="${esc(safeUrl(x.url))}"
 // 비교표를 다시 그려도 지도는 하나를 옮겨 붙여 쓴다
 let mini,miniLayer;const miniBox=document.createElement('div');miniBox.id='minimap';
 let miniList=[];
-// 핀이 겹치는 거리(약 30px) 안의 숙소는 번호를 묶는다. 확대하면 다시 나뉜다
+// 번호는 묶지 않는다. 겹치면 옆으로 밀어 놓고 선으로 실제 위치를 잇는다
 function miniPins(){
  miniLayer.clearLayers();
- const near=30*360/(256*2**mini.getZoom()),g=[];
- miniList.forEach((p,n)=>{const h=g.find(a=>Math.hypot(a[0][0].lat-p.lat,a[0][0].lng-p.lng)<near);h?h.push([p,n+1]):g.push([[p,n+1]])});
- g.forEach(a=>{const on=a.some(([p])=>p.id===sel),label=a.map(x=>x[1]).join('·'),w=Math.max(28,14+label.length*8),name=a.map(([p,n])=>n+'. '+p.name).join(' / ');
-  L.marker([a[0][0].lat,a[0][0].lng],{icon:L.divIcon({html:'<div class="pin'+(on?' sel':'')+'" style="background:var(--stay);width:'+w+'px;height:28px;font-size:12px">'+label+'</div>',className:'',iconSize:[w,28],iconAnchor:[w/2,14]}),zIndexOffset:on?1000:0,title:name,alt:name,keyboard:true}).addTo(miniLayer)
-   .on('click',()=>{const i=a.findIndex(([p])=>p.id===sel);pick(a[(i+1)%a.length][0].id)})});
+ const z=mini.getZoom(),o=miniList[0],cos=Math.cos(o.lat*Math.PI/180),mpp=window.kakao?.maps?2**(16-z):156543*cos/2**z,placed=[];
+ miniList.forEach((p,n)=>{const x=(p.lng-o.lng)*111320*cos/mpp,y=(o.lat-p.lat)*110540/mpp;
+  let q=[x,y];for(let i=1;placed.some(a=>Math.hypot(a[0]-q[0],a[1]-q[1])<27);i++)q=[x+7*Math.sqrt(i)*Math.cos(i*2.4),y+7*Math.sqrt(i)*Math.sin(i*2.4)];
+  placed.push(q);const dx=q[0]-x,dy=q[1]-y,len=Math.hypot(dx,dy),on=p.id===sel,name=(n+1)+'. '+p.name;
+  const line=len?'<i style="position:absolute;left:12px;top:11px;width:'+len+'px;height:2px;background:#ff3d8b;transform-origin:0 50%;transform:rotate('+Math.atan2(dy,dx)+'rad);pointer-events:none"></i><i style="position:absolute;left:9px;top:9px;width:6px;height:6px;border-radius:50%;background:#ff3d8b;pointer-events:none"></i>':'';
+  L.marker([p.lat,p.lng],{icon:L.divIcon({html:'<div style="position:relative;width:24px;height:24px">'+line+'<div class="pin'+(on?' sel':'')+'" style="position:absolute;left:'+dx+'px;top:'+dy+'px;background:var(--stay);width:24px;height:24px;font-size:12px">'+(n+1)+'</div></div>',className:'',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:on?1000:0,title:name,alt:name,keyboard:true}).addTo(miniLayer)
+   .on('click',()=>pick(p.id))});
 }
 function drawMini(list){
  document.getElementById('miniSlot').appendChild(miniBox);miniList=list;
@@ -399,7 +401,7 @@ function drawInsta(el){
  const I=D.insta,y=el.scrollTop;
  el.innerHTML=`<span class="chip" style="background:var(--route)">인스타 맛집</span><div class="dh"><h2>${esc(I.region)} 인스타 인기순</h2>${bag(I.updated)}</div>
  <p class="sub">#기장맛집 · #기장카페 · #일광맛집 · #정관맛집 인기 게시물 표본을 좋아요 합계로 줄 세웠습니다(12/25 조회, 최근 2년, 광고 표시 제외). 평점·영업시간은 구글 1곳만 확인했고 12/25 영업은 모두 미확인입니다.</p>
- <h3>지도</h3><div id="miniSlot"></div><p class="sub">숫자는 순위입니다. <span id="miniOut"></span></p>
+ <h3>지도</h3><div id="miniSlot"></div><p class="sub">숫자는 순위입니다. 겹치는 곳은 옆으로 밀고 분홍 선으로 실제 위치를 이었습니다. <span id="miniOut"></span></p>
  <div class="scroll"><table class="stack"><thead><tr><th>순위 · 상호</th><th>종류</th><th>좋아요</th><th>게시물</th><th>구글</th><th>금요일 영업</th><th>주의</th></tr></thead><tbody>${I.items.map((x,i)=>{const p=P[x.place],r=p.ratings[0];return `<tr><td><button class="stop" data-p="${esc(p.id)}" aria-current="${sel===p.id}"><b>${i+1}</b><span>${esc(p.name)}</span></button></td><td data-l="종류">${esc(x.kind)}</td><td data-l="좋아요">${p.insta.likes.toLocaleString('ko-KR')}</td><td data-l="게시물"><a href="${esc(safeUrl(p.insta.url))}" target="_blank" rel="noopener">${p.insta.posts}건 · ${esc(p.insta.date)}</a></td><td data-l="구글">${r.score!=null?r.score+' ('+r.count.toLocaleString('ko-KR')+')':'미확인'}</td><td data-l="금요일 영업">${esc(p.hours.replace(/^금요일 | \(구글\)$/g,''))}</td><td data-l="주의">${esc(x.note||'-')}</td></tr>`}).join('')}</tbody></table></div>`;
  drawMini(I.items.map(x=>P[x.place]));el.scrollTop=y;
 }
