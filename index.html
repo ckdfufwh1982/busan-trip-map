@@ -454,7 +454,7 @@ function drawBlue(el){
 // 맛집찾기: 인스타 인기 + 블루리본 공식 선정을 한 표로. 지도를 움직이면 아래 목록이 지도 안 가게로 바뀐다
 const GUS=['중구','서구','동구','영도구','부산진구','동래구','남구','북구','해운대구','사하구','금정구','강서구','연제구','수영구','사상구','기장군'];
 const guOf=p=>({'해운대':'해운대구','청사포':'해운대구'}[p.area]||p.area);
-let fdGu='해운대구',fdSrc='all',fdKind='all',fdSort='pop';
+let fdGu='해운대구',fdSrc='all',fdKind='food',fdSort='pop'; // 기본: 해운대구 · 음식점
 function findAll(){
  const m=new Map();
  (D.insta?.regions||[]).forEach(r=>r.items.forEach(i=>{if(P[i.place])m.set(i.place,{p:P[i.place],kind:i.kind,note:i.note})}));
