@@ -96,7 +96,7 @@ ul.n{padding-left:18px;margin:6px 0;font-size:14px}
 .pin.set{background:#6d28d9!important;width:40px;height:40px}.pin.set svg{width:24px;height:24px}.setchip{background:#6d28d9}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #cmp .tbl.sc{width:100%;min-width:460px}#cmp .tbl.sc th,#cmp .tbl.sc td{width:auto!important;min-width:0!important;padding:6px 5px;overflow-wrap:anywhere;word-break:keep-all}#cmp .tbl.sc th:first-child,#cmp .tbl.sc td:first-child{width:76px!important}
-#minimap.minifull{position:fixed!important;inset:0;width:100vw;height:100vh!important;height:100dvh!important;border:0;border-radius:0;z-index:3000}.minifs{position:absolute;left:10px;top:10px;z-index:1100;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #888;background:#fff;color:#111;font:inherit;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}.gn{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:14px;color:#fff;font-style:normal;font-weight:800;font-size:13px}#minimap{height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sea,#bfe3ee);position:relative;z-index:0}
+#minimap.minifull{position:fixed!important;inset:0;width:100vw;height:100vh!important;height:100dvh!important;border:0;border-radius:0;z-index:3000}.minifs{position:absolute;left:10px;top:10px;z-index:1100;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #888;background:#fff;color:#111;font:inherit;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}.gn{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:14px;color:#fff;font-style:normal;font-weight:800;font-size:13px}.mapsel{position:absolute;left:10px;right:56px;top:62px;z-index:1100;display:flex;flex-wrap:wrap;gap:6px}.mapsel select{min-height:44px;max-width:100%;font:inherit;font-size:14px;font-weight:700;background:#fff;color:#111;border:1px solid #888;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.35);padding:0 8px}#minimap{height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sea,#bfe3ee);position:relative;z-index:0}
 #stayBox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between}#stayBox summary::-webkit-details-marker{display:none}#stayBox summary::after{content:"펼치기 ▾";font-weight:400}#stayBox[open] summary::after{content:"접기 ▴"}
 body{display:flex;flex-direction:column}
 #app{flex:1;min-height:0;height:auto}
@@ -345,6 +345,17 @@ function miniFull(on){
  if(mini){mini.invalidateSize();setTimeout(()=>mini&&mini.invalidateSize(),120)}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')miniFull(false)});
+// 맛집·술집찾기의 구분/정렬 선택을 지도 위에도 올린다. 값을 바꾸면 아래 원본 선택을 바꾼 것과 같다
+function miniSelects(){
+ miniBox.querySelector('.mapsel')?.remove();
+ const ids=view==='bar'?['bdCat','bdSort']:view==='find'?['fdSrc','fdKind','fdSort']:[];
+ if(!ids.length)return;
+ const box=document.createElement('div');box.className='mapsel';
+ for(const id of ids){const o=document.getElementById(id);if(!o)continue;const c=o.cloneNode(true);c.removeAttribute('id');c.removeAttribute('style');c.value=o.value;c.setAttribute('aria-label',o.parentNode.firstChild.textContent.trim());
+  c.addEventListener('change',()=>{const t=document.getElementById(id);t.value=c.value;t.dispatchEvent(new Event('change',{bubbles:true}))});box.appendChild(c)}
+ for(const ev of ['mousedown','touchstart','pointerdown','click','dblclick','wheel'])box.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+ miniBox.appendChild(box);
+}
 // 번호는 묶지 않는다. 겹치면 옆으로 밀어 놓고 선으로 실제 위치를 잇는다
 function miniPins(){
  miniLayer.clearLayers();
@@ -372,7 +383,7 @@ function drawMini(list){
  else if(view==='find'||view==='bar')mini.setView([la,ln],16); // 맛집찾기: 구 전체가 아니라 중심(중앙값)에서 축척 50m 단계로 시작, 줌 아웃하면 나머지가 보임
  else mini.fitBounds(L.latLngBounds(town.map(p=>[p.lat,p.lng])).pad(.15),{maxZoom:14});
  document.getElementById('miniOut').textContent=list.length>town.length?'시내 밖 '+(list.length-town.length)+'곳은 − 버튼으로 지도를 줄이면 보입니다. ':'';
- miniPins();
+ miniSelects();miniPins();
  if(first)mini.on(window.kakao?.maps?'zoom_changed':'zoomend',miniPins);
  if(first)mini.on(window.kakao?.maps?'idle':'moveend',findFilter);
  setTimeout(findFilter,700);
@@ -468,7 +479,7 @@ function drawBlue(el){
  <label>구 · 군 <select id="brG" style="min-height:44px;font:inherit"${S.gu.length?'':' disabled'}>${S.gu.map(x=>`<option value="${esc(x.name)}"${x===G?' selected':''}>${esc(x.name)} (${x.items.length})</option>`).join('')}</select></label></p>
  ${!S.gu.length?'<p>이 시도는 아직 공식 목록을 받지 않았습니다. 요청하시면 같은 방법(공식 사이트 열람)으로 채웁니다.</p>':!L.length?'<p>이 구 · 군에는 리본을 받은 식당이 없습니다.</p>':`<h3>지도</h3><div id="miniSlot"></div><p class="sub">숫자는 목록 순서입니다. <span id="miniOut"></span></p>
  <div class="scroll"><table class="stack"><thead><tr><th>번호 · 상호</th><th>리본</th><th>음식 종류</th><th>주소</th><th>공식</th></tr></thead><tbody>${L.map((p,i)=>`<tr><td><button class="stop" data-p="${esc(p.id)}" aria-current="${sel===p.id}"><b>${i+1}</b><span>${esc(p.name)} ${ribbon(p)}</span></button></td><td data-l="리본">${'🎗'.repeat(p.blue.ribbons)} ${p.blue.ribbons}개${p.blue.red?' · 레드리본':''}</td><td data-l="음식 종류">${esc(p.menu||'')}</td><td data-l="주소">${esc((p.sources.find(s=>/블루리본/.test(s.label))?.label||'').replace('블루리본 서베이 · ','')||p.area||'')}</td><td data-l="공식"><a href="${esc(safeUrl(p.blue.url))}" target="_blank" rel="noopener">블루리본 페이지</a></td></tr>`).join('')}</tbody></table></div>`}`;
- if(L.length)drawMini(L);el.scrollTop=y;
+ if(L.length)drawMini(L);else miniFull(false);el.scrollTop=y;
 }
 // 맛집찾기: 인스타 인기 + 블루리본 공식 선정을 한 표로. 지도를 움직이면 아래 목록이 지도 안 가게로 바뀐다
 const GUS=['중구','서구','동구','영도구','부산진구','동래구','남구','북구','해운대구','사하구','금정구','강서구','연제구','수영구','사상구','기장군'];
@@ -502,7 +513,7 @@ function drawFind(el){
  <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="findQ" type="search" placeholder="상호 · 음식 · 주소 검색" aria-label="맛집 검색" style="flex:1 1 200px;min-height:44px;font:inherit;padding:0 12px;border:1px solid #aaa;border-radius:8px"><label style="min-height:44px;display:flex;align-items:center;gap:6px"><input id="findMap" type="checkbox" checked> 지도에 보이는 곳만</label></p>
  <p class="sub" id="findN" role="status"></p>
  <div class="scroll"><table class="stack"><thead><tr><th>번호 · 상호</th><th>인스타</th><th>블로그 · 카페 (카카오)</th><th>블루리본</th><th>음식 종류</th><th>구글</th><th>금요일 영업</th><th>주의</th></tr></thead><tbody>${L.map((x,i)=>{const p=x.p,r=p.ratings?.[0]||{},g=p.insta,b=p.blue;return `<tr><td><button class="stop" data-p="${esc(p.id)}" aria-current="${sel===p.id}"><b>${gn(i)}</b><span>${esc(p.name)}${b?' '+ribbon(p):''}${g?igIcon(g):''}</span></button></td><td data-l="인스타">${g?`<a href="${esc(safeUrl(g.url))}" target="_blank" rel="noopener">♥ ${g.likes.toLocaleString('ko-KR')}</a> · ${g.posts}건 · ${esc(g.date)}`:'-'}</td><td data-l="블로그 · 카페">${p.buzz?fmt(p.buzz.blog)+' · '+fmt(p.buzz.cafe):'-'}</td><td data-l="블루리본">${b?`${'🎗'.repeat(b.ribbons)} ${b.ribbons}개${b.red?' · 레드리본':''}`:'-'}</td><td data-l="음식 종류">${esc(x.kind||p.menu||'')}</td><td data-l="구글">${r.score!=null?r.score+' ('+r.count.toLocaleString('ko-KR')+')':'미확인'}</td><td data-l="금요일 영업">${esc((p.hours||'미확인').replace(/^금요일 | \(구글\)$/g,''))}</td><td data-l="주의">${esc(x.note||p.holiday||'')}</td></tr>`}).join('')}</tbody></table></div>`}`;
- if(L.length)drawMini(L.map(x=>x.p));el.scrollTop=y;
+ if(L.length)drawMini(L.map(x=>x.p));else miniFull(false);el.scrollTop=y;
 }
 
 // 술집찾기: 카카오(다음) 후보 + 구글 평점 + 블루리본 일치. 네이버는 접근이 막혀 미확인, 인스타는 요청 제한으로 미조사
@@ -522,7 +533,7 @@ function drawBar(el){
  <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="findQ" type="search" placeholder="상호 · 종류 · 주소 검색" aria-label="술집 검색" style="flex:1 1 200px;min-height:44px;font:inherit;padding:0 12px;border:1px solid #aaa;border-radius:8px"><label style="min-height:44px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="findMap" checked> 지도에 보이는 곳만</label></p>
  <p class="sub" id="findN" role="status"></p>
  <div class="scroll"><table class="stack"><thead><tr><th>번호 · 상호</th><th>종류</th><th>구글</th><th>다음(카카오)</th><th>네이버</th><th>블루리본</th><th>인스타</th><th>종합</th><th>금요일 영업</th></tr></thead><tbody>${L.map((p,i)=>{const g=p.google,cg=barGroup(p.cat),h=bdCat==='all'&&(i===0||barGroup(L[i-1].cat)!==cg)?`<tr class="grp"><th colspan="9" style="text-align:left;background:rgba(127,127,127,.15)">${esc(cg)} · ${L.filter(z=>barGroup(z.cat)===cg).length}곳</th></tr>`:'';return h+`<tr data-i="${i}"><td><button class="stop" data-p="${esc(p.id)}">${gn(i)} ${esc(p.name)}${p.blue?' '+ribbon({blue:{text:'리본 '+p.blue.ribbons+'개'}}):''}</button><small>${esc(p.addr||'')}</small></td><td>${esc(p.cat)}</td><td>${g?g.score+' ('+g.count.toLocaleString()+')':'미확인'}${g&&g.status==='CLOSED_TEMPORARILY'?' ⚠휴업':''}</td><td><a href="${esc(p.kakao)}" target="_blank" rel="noopener">평점 보기</a></td><td>미확인</td><td>${p.blue?'🎗'.repeat(Math.min(p.blue.ribbons,3))+' '+p.blue.ribbons+'개':'-'}</td><td>미조사</td><td><b>${p.total}</b></td><td>${esc(g?.fri||'미확인')}</td></tr>`}).join('')}</tbody></table></div>`}`;
- if(L.length)drawMini(L);el.scrollTop=y;
+ if(L.length)drawMini(L);else miniFull(false);el.scrollTop=y;
 }
 function barDetail(el,p){
  const g=p.google,q=encodeURIComponent(p.name+' 해운대');
