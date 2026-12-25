@@ -129,6 +129,7 @@ body{height:100dvh}
 @media(max-width:900px){body{font-size:15px}aside h1,#cmp h2,#detail .dh h2{font-size:21px;line-height:1.35}#cmp h3,#detail .sec h3{font-size:17px}#detail .verdict,#cmp .verdict{font-size:15px}#cmp select{font-size:15px}.sub,dt,ul.n,.warn{font-size:13px}.rt{font-size:14px}.chip{font-size:12px}}
 .ml{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.ml>*{flex:none;white-space:nowrap}
 @media(max-width:900px){.ml{gap:6px}.ml a,.ml button{font-size:12px;padding:6px 9px}}
+.chip.ig{background:linear-gradient(45deg,#f9a825,#e1306c 55%,#833ab4)}#instaBtn::before{content:"";display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:6px;background:linear-gradient(45deg,#f9a825,#e1306c 55%,#833ab4)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -319,7 +320,7 @@ function miniPins(){
   let q=[x,y];for(let i=1;placed.some(a=>Math.hypot(a[0]-q[0],a[1]-q[1])<27);i++)q=[x+7*Math.sqrt(i)*Math.cos(i*2.4),y+7*Math.sqrt(i)*Math.sin(i*2.4)];
   placed.push(q);const dx=q[0]-x,dy=q[1]-y,len=Math.hypot(dx,dy),on=p.id===sel,name=(n+1)+'. '+p.name;
   const line=len?'<i style="position:absolute;left:12px;top:11px;width:'+len+'px;height:2px;background:#ff3d8b;transform-origin:0 50%;transform:rotate('+Math.atan2(dy,dx)+'rad);pointer-events:none"></i><i style="position:absolute;left:9px;top:9px;width:6px;height:6px;border-radius:50%;background:#ff3d8b;pointer-events:none"></i>':'';
-  L.marker([p.lat,p.lng],{icon:L.divIcon({html:'<div style="position:relative;width:24px;height:24px">'+line+'<div class="pin'+(on?' sel':'')+'" style="position:absolute;left:'+dx+'px;top:'+dy+'px;background:var(--stay);width:24px;height:24px;font-size:12px">'+(n+1)+'</div></div>',className:'',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:on?1000:0,title:name,alt:name,keyboard:true}).addTo(miniLayer)
+  L.marker([p.lat,p.lng],{icon:L.divIcon({html:'<div style="position:relative;width:24px;height:24px">'+line+'<div class="pin'+(view==='insta'?' ig':'')+(on?' sel':'')+'" style="position:absolute;left:'+dx+'px;top:'+dy+'px;background:var(--stay);width:24px;height:24px;font-size:12px">'+(n+1)+'</div></div>',className:'',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:on?1000:0,title:name,alt:name,keyboard:true}).addTo(miniLayer)
    .on('click',()=>pick(p.id))});
 }
 function drawMini(list){
@@ -404,7 +405,7 @@ const isCafe=k=>/카페|커피|디저트|베이커리|떡방앗간/.test(k);
 let igR=D.insta?.regions[0].name,igT='food';
 function drawInsta(el){
  const R=D.insta.regions.find(r=>r.name===igR),y=el.scrollTop,cafe=R.items.filter(x=>isCafe(x.kind)),food=R.items.filter(x=>!isCafe(x.kind)),L=igT==='cafe'?cafe:food;
- el.innerHTML=`<span class="chip" style="background:var(--route)">인스타 맛집</span><div class="dh"><h2>${esc(R.name)} ${igT==='cafe'?'카페':'음식점'}</h2>${bag(D.insta.updated)}</div>
+ el.innerHTML=`<span class="chip ig">인스타 맛집</span><div class="dh"><h2>${esc(R.name)} ${igT==='cafe'?'카페':'음식점'}</h2>${bag(D.insta.updated)}</div>
  <p><label>지역 <select id="igR" style="min-height:44px;font:inherit">${D.insta.regions.map(r=>`<option${r.name===igR?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
  <label>종류 <select id="igT" style="min-height:44px;font:inherit"><option value="food"${igT==='food'?' selected':''}>음식점 (${food.length})</option><option value="cafe"${igT==='cafe'?' selected':''}>카페 (${cafe.length})</option></select></label></p>
  <p class="sub">${esc(R.note)} 평점·영업시간은 구글 1곳 확인이고 12/25 영업은 모두 미확인입니다. 서구·동구는 아직 조사하지 않았습니다.</p>
