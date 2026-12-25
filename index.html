@@ -96,7 +96,7 @@ ul.n{padding-left:18px;margin:6px 0;font-size:14px}
 .pin.set{background:#6d28d9!important;width:40px;height:40px}.pin.set svg{width:24px;height:24px}.setchip{background:#6d28d9}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #cmp .tbl.sc{width:100%;min-width:460px}#cmp .tbl.sc th,#cmp .tbl.sc td{width:auto!important;min-width:0!important;padding:6px 5px;overflow-wrap:anywhere;word-break:keep-all}#cmp .tbl.sc th:first-child,#cmp .tbl.sc td:first-child{width:76px!important}
-#minimap{height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sea,#bfe3ee);position:relative;z-index:0}
+#minimap.minifull{position:fixed!important;inset:0;width:100vw;height:100vh!important;height:100dvh!important;border:0;border-radius:0;z-index:3000}.minifs{position:absolute;left:10px;top:10px;z-index:1100;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #888;background:#fff;color:#111;font:inherit;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}#minimap{height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sea,#bfe3ee);position:relative;z-index:0}
 #stayBox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between}#stayBox summary::-webkit-details-marker{display:none}#stayBox summary::after{content:"펼치기 ▾";font-weight:400}#stayBox[open] summary::after{content:"접기 ▴"}
 body{display:flex;flex-direction:column}
 #app{flex:1;min-height:0;height:auto}
@@ -336,6 +336,15 @@ const photoLinks=p=>(p.cmp?.photos||[]).map(x=>`<a href="${esc(safeUrl(x.url))}"
 // 비교표를 다시 그려도 지도는 하나를 옮겨 붙여 쓴다
 let mini,miniLayer;const miniBox=document.createElement('div');miniBox.id='minimap';
 let miniList=[];
+// 지도 크게 보기: 화면 전체로 넓혀서 찾기 쉽게 한다. 핀을 누르면 닫히고 상세가 열린다
+function miniFull(on){
+ const b=miniBox.querySelector('.minifs');if(on===miniBox.classList.contains('minifull'))return;
+ if(on){document.body.appendChild(miniBox);miniBox.classList.add('minifull');document.documentElement.style.overflow='hidden'}
+ else{miniBox.classList.remove('minifull');document.documentElement.style.overflow='';const sl=document.getElementById('miniSlot');if(sl)sl.appendChild(miniBox)}
+ if(b){b.textContent=on?'✕ 닫기':'⛶ 크게 보기';b.setAttribute('aria-pressed',on)}
+ if(mini){mini.invalidateSize();setTimeout(()=>mini&&mini.invalidateSize(),120)}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')miniFull(false)});
 // 번호는 묶지 않는다. 겹치면 옆으로 밀어 놓고 선으로 실제 위치를 잇는다
 function miniPins(){
  miniLayer.clearLayers();
@@ -348,11 +357,12 @@ function miniPins(){
    .on('click',()=>pick(p.id))});
 }
 function drawMini(list){
- document.getElementById('miniSlot').appendChild(miniBox);miniList=list;
+ miniFull(false);document.getElementById('miniSlot').appendChild(miniBox);miniList=list;
  const first=!mini;
  if(first){mini=L.map('minimap',{zoomControl:false,zoomSnap:.25});
   L.geoJSON(GEO,{style:()=>({color:getComputedStyle(document.body).getPropertyValue('--edge'),weight:1,fillColor:getComputedStyle(document.body).getPropertyValue('--land'),fillOpacity:1})}).addTo(mini);
-  L.control.zoom({position:'bottomright'}).addTo(mini);miniLayer=L.layerGroup().addTo(mini)}
+  L.control.zoom({position:'bottomright'}).addTo(mini);miniLayer=L.layerGroup().addTo(mini);
+  const fb=document.createElement('button');fb.type='button';fb.className='minifs';fb.textContent='⛶ 크게 보기';fb.setAttribute('aria-label','지도를 화면 전체로 크게 보기');fb.setAttribute('aria-pressed','false');fb.addEventListener('click',()=>miniFull(!miniBox.classList.contains('minifull')));miniBox.appendChild(fb)}
  mini.invalidateSize();
  const mid=k=>list.map(p=>p[k]).sort((a,b)=>a-b)[list.length>>1],la=mid('lat'),ln=mid('lng');
  const town=view==='cand'||view==='gu'||view==='insta'||view==='blue'||view==='find'||view==='bar'?list:list.filter(p=>Math.hypot(p.lat-la,p.lng-ln)<.05);
