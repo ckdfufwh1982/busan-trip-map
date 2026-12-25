@@ -126,6 +126,7 @@ body{height:100dvh}
 #tabs button[aria-current=true]{box-shadow:inset 0 4px 0 var(--route);color:var(--route)}
 }
 .pin.cand{border:3px dashed #ffd43b;width:40px;height:40px}#candFilter{min-height:44px;font:inherit}
+@media(max-width:900px){body{font-size:15px}aside h1,#cmp h2,#detail .dh h2{font-size:21px;line-height:1.35}#cmp h3,#detail .sec h3{font-size:17px}#detail .verdict,#cmp .verdict{font-size:15px}#cmp select{font-size:15px}.sub,dt,ul.n,.warn{font-size:13px}.rt{font-size:14px}.chip{font-size:12px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -442,7 +443,7 @@ const photoBlock=p=>{const th=p.cmp?.thumb,L=(p.cmp?.photos||[]).map(x=>'<a clas
   :'<p class="sub">'+(SAT?'이 숙소는 사진 주소를 얻지 못했습니다(사이트가 자동 접근을 막음). 아래 링크로 보세요.':'공개 페이지는 외부 사진을 직접 띄울 수 없어 사이트로 연결합니다. 이 PC 전용 지도(카카오지도 열기)에서는 에어비앤비 숙소의 대표 사진이 바로 보입니다.')+'</p>')+'<div class="ml">'+L+'</div></div>'};
 // 사진은 내려받지 않고 인스타그램 공식 삽입창으로만 보여 준다. Artifact는 외부 창을 막아 링크만 둔다
 const instaPhoto=p=>{if(!p.insta&&p.photoLink)return '<div class="sec" style="margin-top:0"><h3>가게 사진</h3><p class="sub">인스타 게시물을 찾지 못했습니다. <a href="'+esc(safeUrl(p.photoLink))+'" target="_blank" rel="noopener">구글 지도에서 사진 보기</a></p></div>';const m=/^https:\/\/www\.instagram\.com\/(p|reel)\/([\w-]+)/.exec(p.insta?.url||'');if(!m)return '';const u='https://www.instagram.com/'+m[1]+'/'+m[2]+'/';
- return '<div class="sec" style="margin-top:0"><h3>대표 사진 (인스타그램)</h3>'+(SAT&&!p.insta.noEmbed?'<iframe src="'+u+'embed/" title="'+esc(p.name)+' 인스타그램 게시물" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" style="width:100%;max-width:420px;height:520px;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>':'')+'<p class="sub"><a href="'+u+'" target="_blank" rel="noopener">인스타그램에서 보기</a>'+(p.insta.noEmbed?' · 이 게시물은 인스타가 바로 보기를 막아 사진을 넣지 못했습니다':SAT?' · 게시물 첫 화면이라 음식 사진이 아닐 수 있습니다':' · 사진은 카카오 위성 지도에서 바로 보입니다')+'</p></div>'};
+ return '<div class="sec" style="margin-top:0"><h3>대표 사진 (인스타그램)</h3>'+(SAT&&!p.insta.noEmbed?'<iframe src="'+u+'embed/?cr=1&v=14&rd='+encodeURIComponent(location.origin)+'" class="igf" title="'+esc(p.name)+' 인스타그램 게시물" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups" style="display:block;width:100%;max-width:420px;height:min(760px,calc(125vw + 190px));border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>':'')+'<p class="sub"><a href="'+u+'" target="_blank" rel="noopener">인스타그램에서 보기</a>'+(p.insta.noEmbed?' · 이 게시물은 인스타가 바로 보기를 막아 사진을 넣지 못했습니다':SAT?' · 게시물 첫 화면이라 음식 사진이 아닐 수 있습니다':' · 사진은 카카오 위성 지도에서 바로 보입니다')+'</p></div>'};
 // 휴대폰에서는 카카오맵·네이버지도 링크를 앱으로 바로 연다. 앱이 없으면 원래 웹 주소로 간다
 const appLink=(href,ua)=>{const ios=/iPhone|iPad|iPod/.test(ua),and=/Android/.test(ua);if(!ios&&!and)return null;let m,path,scheme,pkg;
  if(m=/^https:\/\/map\.kakao\.com\/link\/map\/(.+),([\d.]+),([\d.]+)$/.exec(href)){scheme='kakaomap';pkg='net.daum.android.map';path='search?q='+m[1].replace(/%2C/gi,'%20')+'&p='+m[2]+','+m[3]}
@@ -452,6 +453,9 @@ const appLink=(href,ua)=>{const ios=/iPhone|iPad|iPod/.test(ua),and=/Android/.te
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||!SAT)return;const u=appLink(a.href,navigator.userAgent);if(!u)return;e.preventDefault();
  if(!u.startsWith('intent:')){const t=setTimeout(()=>{if(!document.hidden)location.href=a.href},2500),stop=()=>clearTimeout(t);for(const ev of ['pagehide','blur'])addEventListener(ev,stop,{once:true});document.addEventListener('visibilitychange',stop,{once:true})}
  location.href=u});
+// 인스타 삽입창이 알려 주는 실제 높이에 맞춘다(공식 embed.js와 같은 방식). 못 받으면 위 CSS 높이를 쓴다
+addEventListener('message',e=>{if(e.origin!=='https://www.instagram.com')return;let m;try{m=typeof e.data==='string'?JSON.parse(e.data):e.data}catch{return}
+ const h=m?.type==='MEASURE'&&Number(m.details?.height);if(!(h>100&&h<2000))return;for(const f of document.querySelectorAll('iframe.igf'))if(f.contentWindow===e.source)f.style.height=h+'px'});
 function detail(){
  const el=document.getElementById('detail');const p=P[sel];
  if(!p){const s=P[D.places.find(x=>x.type==='stay')?.id];
