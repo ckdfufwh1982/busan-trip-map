@@ -127,6 +127,8 @@ body{height:100dvh}
 }
 .pin.cand{border:3px dashed #ffd43b;width:40px;height:40px}#candFilter{min-height:44px;font:inherit}
 @media(max-width:900px){body{font-size:15px}aside h1,#cmp h2,#detail .dh h2{font-size:21px;line-height:1.35}#cmp h3,#detail .sec h3{font-size:17px}#detail .verdict,#cmp .verdict{font-size:15px}#cmp select{font-size:15px}.sub,dt,ul.n,.warn{font-size:13px}.rt{font-size:14px}.chip{font-size:12px}}
+.ml{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.ml>*{flex:none;white-space:nowrap}
+@media(max-width:900px){.ml{gap:6px}.ml a,.ml button{font-size:12px;padding:6px 9px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
