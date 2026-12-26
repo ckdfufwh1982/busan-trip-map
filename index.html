@@ -99,6 +99,7 @@ ul.n{padding-left:18px;margin:6px 0;font-size:14px}
 #minimap.minifull{position:fixed!important;inset:0;width:100vw;height:100vh!important;height:100dvh!important;border:0;border-radius:0;z-index:3000}.minifs{position:absolute;left:10px;top:10px;z-index:1100;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #888;background:#fff;color:#111;font:inherit;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}.gn{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:14px;color:#fff;font-style:normal;font-weight:800;font-size:13px}.areab{display:flex;gap:4px;flex-wrap:wrap}.areab button{min-height:44px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;background:#fff;color:#111;border:2px solid #555;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.35)}.areab button[aria-pressed=true]{background:#111;color:#fff}
 .ab{display:inline-block;margin-right:4px;padding:0 6px;border-radius:5px;font-size:12px;font-weight:700;background:#1565c0;color:#fff;vertical-align:middle}.ab.sy{background:#ffd600;color:#111}
 .pin.sy{border-radius:5px!important;box-shadow:0 0 0 3px #ffd600!important}
+.fewl{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;background:#fff;color:#111;border:1px solid #888;border-radius:8px;font-size:14px;font-weight:700}.fewl input{width:20px;height:20px}
 .mapsel{position:absolute;left:10px;right:56px;top:62px;z-index:1100;display:flex;flex-wrap:wrap;gap:6px}.mapsel select{min-height:44px;max-width:100%;font:inherit;font-size:14px;font-weight:700;background:#fff;color:#111;border:1px solid #888;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.35);padding:0 8px}#minimap{height:340px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sea,#bfe3ee);position:relative;z-index:0}
 #stayBox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between}#stayBox summary::-webkit-details-marker{display:none}#stayBox summary::after{content:"펼치기 ▾";font-weight:400}#stayBox[open] summary::after{content:"접기 ▴"}
 body{display:flex;flex-direction:column}
@@ -352,12 +353,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')miniFull(false)});
 const areaTag=p=>p.near==='수영역'?'<span class="ab sy">수영</span>':'<span class="ab">해운대</span>';
 function areaBtns(){const e=(D.bars?.rows||[]);return '<div class="areab" role="group" aria-label="지역 구분">'+[['해운대','● 해운대'],['수영역','■ 수영'],['all','전체']].map(([k,t])=>'<button type="button" data-area="'+k+'" aria-pressed="'+(bdArea===k)+'">'+t+' '+e.filter(x=>inArea(x,k)).length+'</button>').join('')+'</div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-area]');if(!b)return;const t=document.getElementById('bdArea');t.value=b.dataset.area;t.dispatchEvent(new Event('change',{bubbles:true}))},true); // 지도 위 버튼은 클릭 전파가 막혀 있어 capture 단계에서 받는다
+// 구글 리뷰 20개 미만 술집은 지도에서만 숨긴다(목록에는 남김). 리뷰 수를 모르는 곳은 숨기지 않는다.
+let bdFew=false;
+const fewReview=p=>!!p.google&&p.google.count<20;
+function fewBox(){const n=(D.bars?.rows||[]).filter(x=>inArea(x,bdArea)&&fewReview(x)).length;return '<label class="fewl"><input type="checkbox" class="bdfew"'+(bdFew?' checked':'')+'> 리뷰 20개 미만도 지도에 표시 ('+n+'곳)</label>'}
+document.addEventListener('change',e=>{if(!e.target.classList?.contains('bdfew'))return;bdFew=e.target.checked;document.querySelectorAll('.bdfew').forEach(c=>c.checked=bdFew);miniPins()},true);
 function miniSelects(){
  miniBox.querySelector('.mapsel')?.remove();
  const ids=view==='bar'?['bdSrc','bdCat','bdSort']:view==='find'?['fdSrc','fdKind','fdSort']:[];
  if(!ids.length)return;
  const box=document.createElement('div');box.className='mapsel';
- if(view==='bar')box.innerHTML=areaBtns();
+ if(view==='bar')box.innerHTML=areaBtns()+fewBox();
  for(const id of ids){const o=document.getElementById(id);if(!o)continue;const c=o.cloneNode(true);c.removeAttribute('id');c.removeAttribute('style');c.value=o.value;c.setAttribute('aria-label',o.parentNode.firstChild.textContent.trim());
   c.addEventListener('change',()=>{const t=document.getElementById(id);t.value=c.value;t.dispatchEvent(new Event('change',{bubbles:true}))});box.appendChild(c)}
  for(const ev of ['mousedown','touchstart','pointerdown','click','dblclick','wheel'])box.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
@@ -367,7 +373,7 @@ function miniSelects(){
 function miniPins(){
  miniLayer.clearLayers();
  const z=mini.getZoom(),o=miniList[0],cos=Math.cos(o.lat*Math.PI/180),mpp=window.kakao?.maps?2**(16-z):156543*cos/2**z,placed=[];
- miniList.forEach((p,n)=>{const x=(p.lng-o.lng)*111320*cos/mpp,y=(o.lat-p.lat)*110540/mpp;
+ miniList.forEach((p,n)=>{if(view==='bar'&&!bdFew&&fewReview(p))return;const x=(p.lng-o.lng)*111320*cos/mpp,y=(o.lat-p.lat)*110540/mpp;
   let q=[x,y];for(let i=1;placed.some(a=>Math.hypot(a[0]-q[0],a[1]-q[1])<27);i++)q=[x+7*Math.sqrt(i)*Math.cos(i*2.4),y+7*Math.sqrt(i)*Math.sin(i*2.4)];
   placed.push(q);const dx=q[0]-x,dy=q[1]-y,len=Math.hypot(dx,dy),on=p.id===sel,name=(n+1)+'. '+p.name;
   const line=len?'<i style="position:absolute;left:12px;top:11px;width:'+len+'px;height:2px;background:#ff3d8b;transform-origin:0 50%;transform:rotate('+Math.atan2(dy,dx)+'rad);pointer-events:none"></i><i style="position:absolute;left:9px;top:9px;width:6px;height:6px;border-radius:50%;background:#ff3d8b;pointer-events:none"></i>':'';
@@ -537,7 +543,7 @@ function drawBar(el){
  el.innerHTML=`<span class="chip" style="background:linear-gradient(90deg,#6a1b9a,#c62828)">술집찾기</span><div class="dh"><h2>술집찾기 · 구글 + 다음(카카오) + 블루리본</h2>${bag(D.bars?.updated)}</div>
  <p class="sub">${bdArea==='수영역'?'수영역 반경 700m':bdArea==='all'?'해운대구와 수영역 주변':'해운대구'} 술집 ${all.length}곳입니다. 이름 옆 파란 리본은 블루리본 추천, 분홍 사각형은 인스타그램 추천입니다. 평점이 확인되는 곳(구글)과 블루리본 선정 곳만 넣었고 영업 종료로 표시된 곳은 뺐습니다. 다음지도는 카카오맵과 같은 서비스라 후보와 위치의 출처이며 평점은 화면에서만 보여 자동 수집하지 못했습니다. 네이버는 접근이 막혀 미확인입니다. ${esc(D.bars?.igNote||'인스타는 아직 조사하지 못했습니다.')}</p>
  <p class="sub"><b>종합 점수</b> = 구글 보정 평점(리뷰 30건 기준 4.0점으로 당겨 계산) + 블루리본 리본 1개당 0.3 + 인스타 태그 표본에 게시물이 있으면 0.2. 리뷰가 적은 곳이 높게 나오지 않도록 한 계산이며 참고용입니다.</p>
- ${areaBtns()}<p><span hidden>${sel2('bdArea',['지역',[['해운대','해운대구 ('+every.filter(x=>inArea(x,'해운대')).length+')'],['수영역','수영역 주변 ('+every.filter(x=>inArea(x,'수영역')).length+')'],['all','전체 ('+every.length+')']]],bdArea)}</span>
+ ${areaBtns()}<p>${fewBox()}</p><p><span hidden>${sel2('bdArea',['지역',[['해운대','해운대구 ('+every.filter(x=>inArea(x,'해운대')).length+')'],['수영역','수영역 주변 ('+every.filter(x=>inArea(x,'수영역')).length+')'],['all','전체 ('+every.length+')']]],bdArea)}</span>
  ${sel2('bdSrc',['출처',[['all','전체 ('+all.length+')'],['insta','인스타 추천 ('+all.filter(x=>x.insta).length+')'],['blue','블루리본 추천 ('+all.filter(x=>x.blue).length+')']]],bdSrc)}
  ${sel2('bdCat',['종류',[['all','전체 ('+all.length+')'],...grp.map(g=>[g,g+' ('+all.filter(x=>barGroup(x.cat)===g).length+')'])]],bdCat)}
  ${sel2('bdSort',['정렬',[['total','종합 점수순'],['google','구글 보정 평점순'],['ribbon','블루리본순'],['count','구글 리뷰 많은순']]],bdSort)}</p>
